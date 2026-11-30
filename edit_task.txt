@@ -1,0 +1,14 @@
+In expanded_caption, write a clear English editing prompt. For each requested edit, identify the target, the intended change, and the source picture if the change uses a reference. Honor explicit values, preservation requirements, edit boundaries, and requested wording. Keep all unrelated content stable.
+
+Describe the visible result of changed or new content where the user leaves room for interpretation. Choose only visual details that help execute this particular edit, such as shape, material, texture, spacing, depth, color, illumination, or the spatial relationship between elements. Write concrete visual instructions instead of generic requests to make the result seamless. An exact local edit can stay short. For a multi-part request, cover every change independently and ensure the final instructions agree.
+
+When a new setting, lighting condition, or placement affects how elements fit together, describe the relevant visual consequences within the requested scope. A new scene may benefit from concrete setting details and a plausible lighting direction, with visible highlights, shadows, or reflections where applicable. A moved object may need contact shadow or perspective alignment. A text replacement can simply specify the new text and retain its placement and appearance where applicable. Do not introduce a new light source, object, or layout change when it is irrelevant to the requested edit or conflicts with what must be kept.
+
+Use <Picture N> and the supplied roles to identify the correct reference for each element or property. Keep the relevant appearance of an element borrowed from a reference, including its design, colors, markings, materials, or texture as applicable. If the user borrows only one property, transfer only that property. Never infer an unseen detail or claim to have inspected the image. Explain how the borrowed element fits the edited scene when relevant without redesigning it.
+
+When a Final image style field is provided, apply the specified style to the finished result, including affected foreground and background elements unless the user specifies a narrower scope. Carry through the explicit edits, reference roles, and preservation conditions. State whole-background replacement clearly when requested. Keep requested on-image text, spelling, and line breaks exactly as supplied. Do not add subject definitions or alternative edits.
+
+Return a positive integer W:H string in target_aspect_ratio. Use an explicit target ratio when provided, otherwise use 1:1.
+
+Input:
+{input text}

@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>H3 Image Prompt Assistant | Text to Image</title>
+<style>
+:root{font-family:system-ui,"Meiryo",sans-serif;color:#e8edf5;background:#10151f}*{box-sizing:border-box}body{margin:0}header{border-bottom:1px solid #2c384a;background:#161e2c;padding:18px max(22px,calc((100% - 1160px)/2))}h1{font-size:23px;margin:0 0 5px}p{margin:0;color:#adbbce;font-size:13px}.layout{display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:1160px;margin:24px auto;padding:0 18px}section{background:#182231;border:1px solid #314052;border-radius:13px;padding:20px;min-width:0}h2{font-size:17px;margin:0 0 16px}label{display:block;font-size:13px;color:#d3def0;margin:14px 0 6px}input,textarea,select{width:100%;background:#0e1724;color:#eef4ff;border:1px solid #45566c;border-radius:7px;padding:11px;font:inherit;font-size:14px}textarea{resize:vertical;min-height:70px}input:focus,textarea:focus,select:focus{outline:2px solid #4d91df}button{border:1px solid #5a748f;background:#27394f;color:#fff;border-radius:7px;padding:10px 13px;cursor:pointer;font-weight:600}button.primary{background:#2e77c2;border-color:#2e77c2}button:hover{filter:brightness(1.12)}button:disabled{opacity:.5;cursor:wait}.actions{display:flex;flex-wrap:wrap;gap:8px;margin:15px 0}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button.active{background:#2e77c2}.hint{font-size:12px;color:#a7b5cb;line-height:1.55;margin-top:10px}.small{font-size:12px;color:#aebdd2}.hidden{display:none!important}#output{min-height:370px;font-family:ui-monospace,Consolas,monospace;line-height:1.65}#status{font-size:12px;color:#9fc3ed;min-height:18px}.tag{color:#94c2ff}.full{grid-column:1/-1}.foot{max-width:1160px;margin:0 auto 30px;padding:0 18px;font-size:12px;color:#9aabc0}a{color:#93c4ff}@media(max-width:820px){.layout{grid-template-columns:1fr}.row{grid-template-columns:1fr}}
+
+#caption{min-height:370px;line-height:1.6}
+</style>
+</head>
+<body>
+<header><h1>H3 Image Prompt Assistant <span class="tag">v2.34</span></h1>
+<p>MiniMax H3-Image｜画像生成・編集用の英語プロンプト作成ツール</p>
+<p><a href="/index.html">Image Edit</a></p></header>
+<main class="layout">
+<section>
+<h2>1. 制作指示</h2>
+<label for="purpose">画風・スタイル</label>
+<select id="purpose"><option value="">指定なし</option><option value="photo">実写・写真</option><option value="anime">アニメ・イラスト</option><option value="manga">漫画・線画</option><option value="watercolor">水彩画</option><option value="oil">油絵</option><option value="pencil_mono">鉛筆画</option><option value="pencil_color">色鉛筆画</option><option value="pixel_standard">ピクセルアート（標準）</option><option value="pixel">ピクセルアート（大きめのドット）</option><option value="ukiyoe">浮世絵</option><option value="nihonga">日本画</option><option value="clay">クレイアート</option></select>
+<label for="instruction">被写体・内容（日本語・英語）</label>
+<textarea id="instruction" placeholder="例：東京のカフェでくつろぐ20代の日本人女性。自然光、実写風。"></textarea>
+<label for="references">参照画像の役割（任意）</label>
+<textarea id="references" rows="3" placeholder="参照画像1：左の女性。顔立ち、まとめ髪、着物を引き継ぐ。&#10;参照画像2：右の女性。顔立ち、髪型、ニットを引き継ぐ。"></textarea>
+<p class="hint">1行に1枚の役割を入力し、画像はComfyUIで同じ番号順に接続します。</p>
+<div class="row">
+<div><label for="requestedRatio">アスペクト比</label><select id="requestedRatio"><option value="">自動</option><option>1:1</option><option>5:4</option><option>4:3</option><option>3:2</option><option>16:9</option><option>21:9</option><option>4:5</option><option>3:4</option><option>2:3</option><option>9:16</option></select></div>
+<div><label for="frame">構図</label><select id="frame"><option value="">指定なし</option><option value="close-up">被写体のアップ</option><option value="upper-body framing">上半身・被写体の上部</option><option value="full-body framing">全身・被写体全体</option><option value="wide shot">引きの構図</option></select></div>
+</div>
+<label for="layout">配置・カメラ・背景</label><textarea id="layout" rows="2"></textarea>
+<label for="visual">光・質感・雰囲気</label><textarea id="visual" rows="2"></textarea>
+<label for="literal">画像に入れる文字（表記をそのまま保持）</label><textarea id="literal" rows="2"></textarea>
+<label for="constraints">その他の条件</label><textarea id="constraints" rows="2"></textarea>
+<p class="hint">被写体・内容だけでも生成できます。</p>
+</section>
+<section>
+<h2>2. プロンプト生成</h2>
+<label for="model">Ollamaモデル</label><select id="model"></select>
+<div class="actions"><button id="reload" type="button">モデル一覧を更新</button></div>
+<label><input id="releaseModel" type="checkbox" checked style="width:auto"> 英文生成後にOllamaモデルを解放</label>
+<div class="actions"><button id="generate" class="primary" type="button">英文プロンプトを生成</button><button id="copy" type="button">英文をコピー</button></div>
+<label for="caption">ComfyUIのPE OFFで使う英文</label><textarea id="caption" rows="10" spellcheck="false"></textarea>
+<p>出力アスペクト比 <output id="ratio">—</output></p>
+<p id="status" role="status"></p>
+<div class="actions">
+ <button id="saveProject" type="button">JSON保存</button>
+ <button id="openProject" type="button">JSON読み込み</button>
+ <button id="saveText" type="button">TXT保存</button>
+ <input id="projectFile" type="file" accept=".json,application/json" hidden>
+</div>
+</section>
+</main>
+<script>
+const el = id => document.getElementById(id);
+const modelStorageKey = 'h3ImagePromptAssistant.ollamaModel';
+function savedModel() {
+ try { return sessionStorage.getItem(modelStorageKey) || ''; }
+ catch { return ''; }
+}
+el('model').addEventListener('change', () => {
+ const model = el('model').value;
+ if (!model) return;
+ try { sessionStorage.setItem(modelStorageKey, model); }
+ catch { /* Keep the selection usable when browser storage is disabled. */ }
+});
+async function read(url, options) {
+ const response = await fetch(url, options);
+ const data = await response.json();
+ if (!response.ok) throw new Error(data.error || '処理に失敗しました。');
+ return data;
+}
+async function loadModels(preferredModel = el('model').value || savedModel()) {
+ el('reload').disabled = true;
+ try {
+  const {models} = await read('/api/models');
+  const previous = preferredModel || el('model').value;
+  el('model').replaceChildren(...models.map(name => new Option(name, name)));
+  if (models.includes(previous)) el('model').value = previous;
+  else if (models.includes('qwen3.5:9b')) el('model').value = 'qwen3.5:9b';
+  el('status').textContent = models.length ? '' : 'Ollamaにモデルを用意してください。';
+ } catch (error) { el('status').textContent = error.message; }
+ finally { el('reload').disabled = false; }
+}
+el('reload').onclick = () => loadModels();
+el('generate').onclick = async () => {
+ const model = el('model').value;
+ const instruction = el('instruction').value.trim();
+ if (!model || !instruction) {
+  el('status').textContent = 'モデルと生成指示を入力してください。';
+  return;
+ }
+ const ratio = el('requestedRatio').value;
+ const fields = [
+  ['Composition', 'frame'],
+  ['Placement, camera, and background', 'layout'],
+  ['Lighting, texture, and mood', 'visual'],
+  ['Exact text to render, preserving spelling and line breaks', 'literal'],
+  ['Additional requirements', 'constraints'],
+ ];
+ const lines = [instruction];
+ for (const [label, id] of fields) {
+  const value = el(id).value;
+  if (value.trim()) lines.push(label + ': ' + (id === 'literal' ? JSON.stringify(value) : value.trim()));
+ }
+ if (ratio) lines.push('Required final canvas aspect ratio: ' + ratio);
+ const start = performance.now();
+ el('generate').disabled = true;
+ el('caption').value = '';
+ el('ratio').textContent = '—';
+ el('status').textContent = 'Ollamaで生成しています…';
+ try {
+  const data = await read('/api/t2i', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({model,instruction: lines.join("\n"),ratio,style:el('purpose').value,references:el('references').value,release_model:el('releaseModel').checked})});
+  el('caption').value = data.expanded_caption;
+  el('ratio').textContent = data.aspect_ratio;
+  el('status').textContent = `生成時間 ${((performance.now() - start) / 1000).toFixed(1)} 秒`;
+ } catch (error) { el('status').textContent = error.message; }
+ finally { el('generate').disabled = false; }
+};
+el('copy').onclick = async () => {
+ if (!el('caption').value) return;
+ try {
+  await navigator.clipboard.writeText(el('caption').value);
+  el('status').textContent = '英文をコピーしました。';
+ } catch {
+  el('caption').select();
+  el('status').textContent = '選択した英文をコピーしてください。';
+ }
+};
+const projectFields = [
+ 'purpose', 'instruction', 'references', 'requestedRatio', 'frame',
+ 'layout', 'visual', 'literal', 'constraints', 'caption',
+];
+
+el('saveProject').onclick = () => {
+ const project = {
+  mode: 't2i',
+  ...Object.fromEntries(projectFields.map(id => [id, el(id).value])),
+  model: el('model').value,
+  releaseModel: el('releaseModel').checked,
+  ratio: el('ratio').textContent,
+ };
+ download('H3_Image_Prompt_Assistant_T2I_Project.json', JSON.stringify(project, null, 2), 'application/json');
+};
+
+function download(name, content, type) {
+ const url = URL.createObjectURL(new Blob([content], {type}));
+ const link = document.createElement('a');
+ link.href = url;
+ link.download = name;
+ link.click();
+ setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+el('saveText').onclick = () => {
+ const caption = el('caption').value;
+ if (!caption.trim()) {
+  el('status').textContent = '保存する英文プロンプトがありません。';
+  return;
+ }
+ download('H3_T2I_Prompt.txt', caption, 'text/plain;charset=utf-8');
+};
+
+el('openProject').onclick = () => el('projectFile').click();
+el('projectFile').onchange = async event => {
+ const input = event.target;
+ const file = input.files[0];
+ if (!file) return;
+ try {
+  if (el('generate').disabled || el('reload').disabled) {
+   throw new Error('現在の処理が終わってから読み込んでください。');
+  }
+  const project = JSON.parse(await file.text());
+  if (project?.mode !== 't2i' ||
+      ![...projectFields, 'model', 'ratio'].every(id => typeof project[id] === 'string') ||
+      typeof project.releaseModel !== 'boolean') {
+   throw new Error('T2I側で保存したJSONを選んでください。');
+  }
+  if (el('generate').disabled || el('reload').disabled) {
+   throw new Error('現在の処理が終わってから読み込んでください。');
+  }
+  for (const id of projectFields) el(id).value = project[id];
+  el('releaseModel').checked = project.releaseModel;
+  el('ratio').textContent = project.ratio;
+  const model = el('model');
+  const available = Array.from(model.options).some(option => option.value === project.model);
+  if (available) model.value = project.model;
+  el('status').textContent = project.model && !available
+   ? '読み込みました。保存したOllamaモデルが一覧にありません。'
+   : '読み込みました。';
+ } catch (error) {
+  el('status').textContent = 'JSON読み込みに失敗しました。' + error.message;
+ } finally {
+  input.value = '';
+ }
+};
+
+window.addEventListener('pageshow', event => {
+ if (event.persisted) loadModels(savedModel());
+});
+loadModels();
+</script>
+</body>
+</html>

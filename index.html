@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><title>H3 Image Prompt Assistant</title><style>
+:root{font-family:system-ui,"Meiryo",sans-serif;color:#e8edf5;background:#10151f}*{box-sizing:border-box}body{margin:0}header{border-bottom:1px solid #2c384a;background:#161e2c;padding:18px max(22px,calc((100% - 1160px)/2))}h1{font-size:23px;margin:0 0 5px}p{margin:0;color:#adbbce;font-size:13px}.layout{display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:1160px;margin:24px auto;padding:0 18px}section{background:#182231;border:1px solid #314052;border-radius:13px;padding:20px;min-width:0}h2{font-size:17px;margin:0 0 16px}label{display:block;font-size:13px;color:#d3def0;margin:14px 0 6px}input,textarea,select{width:100%;background:#0e1724;color:#eef4ff;border:1px solid #45566c;border-radius:7px;padding:11px;font:inherit;font-size:14px}textarea{resize:vertical;min-height:70px}input:focus,textarea:focus,select:focus{outline:2px solid #4d91df}button{border:1px solid #5a748f;background:#27394f;color:#fff;border-radius:7px;padding:10px 13px;cursor:pointer;font-weight:600}button.primary{background:#2e77c2;border-color:#2e77c2}button:hover{filter:brightness(1.12)}button:disabled{opacity:.5;cursor:wait}.actions{display:flex;flex-wrap:wrap;gap:8px;margin:15px 0}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button.active{background:#2e77c2}.hint{font-size:12px;color:#a7b5cb;line-height:1.55;margin-top:10px}.small{font-size:12px;color:#aebdd2}.hidden{display:none!important}#output{min-height:370px;font-family:ui-monospace,Consolas,monospace;line-height:1.65}#status{font-size:12px;color:#9fc3ed;min-height:18px}.tag{color:#94c2ff}.full{grid-column:1/-1}.foot{max-width:1160px;margin:0 auto 30px;padding:0 18px;font-size:12px;color:#9aabc0}a{color:#93c4ff}@media(max-width:820px){.layout{grid-template-columns:1fr}.row{grid-template-columns:1fr}}
+</style></head><body><header><h1>H3 Image Prompt Assistant <span class="tag">v2.34</span></h1><p>MiniMax H3-Image｜画像生成・編集用の英語プロンプト作成ツール</p><p><a href="/t2i.html">Text to Image</a></p></header><main class="layout"><section><h2>1. 画像編集指示</h2><label for="purpose" id="purposeLabel">画風・スタイル</label><select id="purpose"><option value="preserve">元画像のスタイルを維持</option><option value="photo">実写・写真</option><option value="anime">アニメ・イラスト</option><option value="manga">漫画・線画</option><option value="watercolor">水彩画</option><option value="oil">油絵</option><option value="pencil_mono">鉛筆画</option><option value="pencil_color">色鉛筆画</option><option value="pixel_standard">ピクセルアート（標準）</option><option value="pixel">ピクセルアート（大きめのドット）</option><option value="ukiyoe">浮世絵</option><option value="nihonga">日本画</option><option value="clay">クレイアート</option></select><label for="subject" id="subjectLabel">編集指示（日本語・英語）</label><textarea id="subject" placeholder="例：人物の髪型をショートボブに変更し、顔・背景・構図を維持する"></textarea><p class="hint">構図だけを変更する場合は、構図を選び、編集指示を空欄のまま生成できます。Ollamaを使用する場合は、入力した編集内容と維持条件を英語に整え、変更箇所を必要に応じて具体化します。元画像の構図や顔の大きさを維持したい場合は、編集指示欄に入力してください。複数行の指示も順番に反映します。変更内容や維持条件は編集指示欄に日本語・英語で入力できます。ComfyUI側のPEはまずOFFで比較してください。</p><label for="refs">参照画像の役割（任意）</label><textarea id="refs" placeholder="参照画像1：編集元画像&#10;参照画像2：着物の参照"></textarea><div class="row"><div><label for="frame">構図</label><select id="frame"><option value="">指定なし</option><option value="close-up portrait">被写体のアップ</option><option value="upper-body composition">上半身・被写体の上部</option><option value="full-body composition">全身・被写体全体</option><option value="wide establishing composition">引きの構図</option></select></div></div><label for="literal">画像に入れる文字（表記をそのまま保持）</label><textarea id="literal" placeholder="文字なしの場合は空欄" rows="2"></textarea></section><section><h2>2. 編集プロンプト生成</h2><div><label for="model">Ollamaモデル名</label><select id="model"><option value="">モデル一覧を取得してください</option></select><div class="actions" style="margin:7px 0 0"><button id="refreshModelsBtn" onclick="refreshModels()" style="padding:6px 9px;font-size:12px" type="button">モデル一覧を更新</button></div><label><input id="releaseModel" type="checkbox" checked style="width:auto"> 英文生成後にOllamaモデルを解放</label></div><p class="hint">Ollamaは明示された編集指示を英語に整え、変更する箇所の見た目を具体化します。編集内容に合わせ、形状・質感・配置・光など必要な描写を補足します。画風を選ぶと、編集内容と画風を完成画像の英文にまとめます。構図プリセットは英文生成後に追加します。参照画像はComfyUI側に読み込んでください。</p>
+<div class="actions"><button class="primary" id="generateBtn" onclick="generate()">プロンプトを生成</button><button onclick="copyPrompt()">コピー</button><button onclick="resetAll()">入力クリア</button></div><label for="output">完成した英語プロンプト（編集可能）</label><textarea id="output" placeholder="ここに生成結果が表示されます" spellcheck="false"></textarea><div id="status"></div><div class="actions"><button onclick="saveJSON()">JSON保存</button><button onclick="document.getElementById('loadFile').click()">JSON読み込み</button><button onclick="saveTXT()">TXT保存</button><input accept=".json,application/json" class="hidden" id="loadFile" onchange="loadJSON(event)" type="file"/></div></section></main><script>
+const ids=['purpose','subject','refs','frame','literal','model','output'];
+const el=id=>document.getElementById(id);
+const v=id=>el(id).value.trim();
+const modelStorageKey = 'h3ImagePromptAssistant.ollamaModel';
+function savedModel() {
+ try { return sessionStorage.getItem(modelStorageKey) || ''; }
+ catch { return ''; }
+}
+el('model').addEventListener('change', () => {
+ const model = el('model').value;
+ if (!model) return;
+ lastModel=model;
+ try { sessionStorage.setItem(modelStorageKey, model); }
+ catch { /* Keep the selection usable when browser storage is disabled. */ }
+});
+let lastModel=savedModel()||'qwen3:4b-instruct';
+function setModelChoice(name){
+ const select=el('model');if(!name)return;
+ const exists=Array.from(select.options).some(o=>o.value===name);
+ if(!exists)select.add(new Option(name+'（未取得・以前の設定）',name));
+ select.value=name;lastModel=name;
+}
+let modelsRequestId=0;
+async function refreshModels(){
+ const requestId=++modelsRequestId;
+ const button=el('refreshModelsBtn'),selected=v('model')||lastModel;
+ button.disabled=true;el('status').textContent='Ollamaのモデル一覧を取得しています…';
+ try{
+  const res=await fetch('/api/models',{cache:'no-store'}),json=await res.json();
+  if(!res.ok)throw Error(json.error||'モデル一覧の取得に失敗しました');
+  if(requestId!==modelsRequestId)return;
+  const desired=v('model')||lastModel||selected;
+  const names=json.models||[];el('model').replaceChildren();
+  if(!names.length){el('model').add(new Option('インストール済みモデルがありません',''));el('status').textContent='Ollamaにモデルが見つかりません。ollama pull コマンドで追加してください。';return}
+  names.forEach(name=>el('model').add(new Option(name,name)));
+  if(names.includes(desired))el('model').value=desired;
+  else if(names.includes('qwen3:4b-instruct'))setModelChoice('qwen3:4b-instruct');
+  else el('model').value=names[0];
+  lastModel=v('model');el('status').textContent=`${names.length}個のインストール済みモデルを取得しました。`;
+ }catch(err){el('status').textContent='モデル一覧エラー：'+err.message;if(!v('model'))setModelChoice(selected)}
+ finally{button.disabled=false}
+}
+const editStyles=[['preserve','元画像のスタイルを維持'],['photo','実写・写真'],['anime','アニメ・イラスト'],['manga','漫画・線画'],['watercolor','水彩画'],['oil','油絵'],['pencil_mono','鉛筆画'],['pencil_color','色鉛筆画'],['pixel_standard','ピクセルアート（標準）'],['pixel','ピクセルアート（大きめのドット）'],['ukiyoe','浮世絵'],['nihonga','日本画'],['clay','クレイアート']];
+const editStylePrompts={
+  "photo": "Render Image 1 as a lifelike photograph, with realistic surface textures, natural lighting, and coherent shadows across the scene.",
+  "anime": "Redraw Image 1 as a Japanese 2D anime frame, with clean character linework and cel shading, and a hand-painted anime background with simplified shapes and painted lighting.",
+  "manga": "Redraw Image 1 as monochrome manga ink art, with varied line weights, black ink accents, and fine hatching or screentone for shadows in the subject and the scenery.",
+  "watercolor": "Paint Image 1 as a traditional watercolor on textured paper, with layered transparent washes, soft pigment blooms, and subtle paper grain visible through the lighter areas.",
+  "oil": "Repaint the entire image as an expressive oil painting on canvas. Build the face with broad, visible brushstrokes and simplified planes of warm and cool color. Render skin details as painted shapes, with soft edges in the shadows and selective thick paint on the highlights. Use loose brushwork for the hair, clothing, and background. Preserve the subject’s likeness, expression, pose, and framing.",
+  "pencil_mono": "Redraw Image 1 as a monochrome graphite drawing on textured paper. Build shadows with layered hatching and crosshatching, leave the paper visible in highlights, and vary the pressure of the pencil lines.",
+  "pencil_color": "Redraw Image 1 with layered colored-pencil strokes on textured paper. Build shadows with overlapping strokes and show the tooth of the paper in lighter passages.",
+  "pixel": "Convert Image 1 to bold retro game pixel art with large, clearly visible square pixel blocks throughout the whole image, a limited color palette, hard pixel edges and no smooth gradients or anti-aliasing. Make individual pixels easy to see at normal viewing size.",
+  "ukiyoe": "Render Image 1 as an expressive Edo-period ukiyo-e woodblock print in the tradition of Sharaku and Utamaro portraiture, with deliberately stylized and exaggerated facial features, bold ink contours, flat color areas, and traditional woodblock-print texture. Avoid modern anime aesthetics.",
+  "nihonga": "Repaint the entire image as a Nihonga painting on washi paper. Render the background and clothing as distinct, layered fields of matte mineral pigment with visible fine grains of color and clearly defined shapes. Use delicate sumi-ink contours for the subject and soft, opaque gofun white for the lightest accents. Preserve the subject’s likeness, expression, pose, and original framing.",
+  "clay": "Rebuild Image 1 as a handcrafted stop-motion clay miniature. Sculpt the subjects and scenery in rounded clay shapes with matte surfaces, visible seams, and subtle fingertip impressions. Light the scene like a miniature set.",
+  "pixel_standard": "Render Image 1 as pixel art with fine, clearly visible square pixels, clean step-shaped edges, and enough color variation to retain texture and shading."
+};
+const editFramePrompts={
+  "close-up portrait": "The final image is a tight close-up of the main subject from <Picture 1>. A detail explicitly targeted by the framing fills most of the image. When no detail is targeted and the subject is a person, the complete head, face, neck, and just the tops of the shoulders are visible, with the lower edge above the chest. For other subjects without a specified detail, one recognizable feature of the original subject fills most of the image. Only a little of the surroundings is visible near the edges.",
+  "upper-body composition": "Reframe the main subject in <Picture 1> to show its upper portion. For a person, show the complete head through the waist. For other subjects, frame the upper portion using the shape of the original subject.",
+  "full-body composition": "Reframe the main subject in <Picture 1> so its entire visible silhouette fits in the final frame. For a person, show the full figure from the top of the head to both feet. For other subjects, include the whole subject from edge to edge. Pull back and extend the view as needed to reveal parts cropped out of the source image.",
+  "wide establishing composition": "The final image is a wide shot with the entire main subject from <Picture 1> visible at a small scale within the frame. For a person, the full figure is visible from the top of the head to both feet, with clear ground below the feet. For other subjects, the whole outline is visible with space around it. Extend the view beyond the source crop as needed. The surrounding environment occupies most of the image.",
+
+};
+function compose(refs=v('refs')){
+ const segments=[];
+ refs.split(/\n/).map(x=>x.trim()).filter(Boolean).forEach((role,i)=>{
+  const label=role.match(/^(?:(?:参照)?画像\s*([0-9０-９]+)|<?(?:Picture|Image)\s+([0-9]+)>?)(?:\s*[:：]\s*|\s+)/i);
+  const number=label ? Number((label[1]||label[2]).normalize('NFKC')) : i+1;
+  const picture=`<Picture ${number}>`;
+  const description=label ? role.slice(label[0].length) : role;
+  const sentence=description==='編集元画像'
+   ? `${picture} is the source image.`
+   : `The reference ${picture} provides ${description}.`;
+  segments.push(sentence);
+ });
+ const framing=editFramePrompts[v('frame')];
+ if(framing)segments.push(framing);
+ if(v('subject'))segments.push(v('subject'));
+ if(editStylePrompts[v('purpose')]){
+  let style=editStylePrompts[v('purpose')].replace(/Image 1|the entire image/, 'the complete final image (including the foreground subjects and final background)');
+  if(framing)style=style.replace(/, pose, and (?:original )?framing\.$/, ', and pose.');
+  if(v('subject')||framing)style='After applying the requested edits, '+style[0].toLowerCase()+style.slice(1);
+  segments.push(style);
+ }
+
+ if(v('literal'))segments.push(`Include the following exact text, preserving its spelling, punctuation and line breaks: ${JSON.stringify(v('literal'))}`);
+ return segments.filter(Boolean).map(s=>/[.!?]$/.test(s)?s:s+'.').join(' ').replace(/\s+/g,' ').trim()
+}
+function data(){const d={mode:'edit'};for(const id of ids)if(id!=='output')d[id]=el(id).value;return d}
+async function generate(){
+ const start=performance.now();
+ const b=el('generateBtn');el('status').textContent='';
+ if(!v('subject')){
+  if(!editFramePrompts[v('frame')]){
+   el('status').textContent='編集指示を入力するか、構図を選択してください。';
+   return;
+  }
+  const refs=v('refs');
+  const sourceOnly=/^(?:参照)?画像\s*[1１](?:\s*[:：]\s*|\s+)編集元画像$/.test(refs);
+  el('output').value=compose(sourceOnly?'':refs);
+  el('status').textContent='選択した構図を反映しました。 生成時間 '+((performance.now()-start)/1000).toFixed(1)+' 秒';
+  return;
+ }
+ if(!v('model')){el('status').textContent='使用するOllamaモデルを選択してください。';return}
+ b.disabled=true;el('status').textContent='Ollamaへ問い合わせています…';
+ try{
+  const res=await fetch('/api/ollama',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:v('model'),data:data(),release_model:el('releaseModel').checked})});
+  const obj=await res.json();if(!res.ok)throw Error(obj.error||'接続エラー');
+  el('output').value=obj.prompt;
+  el('status').textContent='編集用ルールで英文を生成しました。 生成時間 '+((performance.now()-start)/1000).toFixed(1)+' 秒';
+ }catch(e){el('status').textContent='Ollamaエラー：'+e.message}
+ finally{b.disabled=false}
+}
+async function copyPrompt(){try{await navigator.clipboard.writeText(el('output').value);el('status').textContent='コピーしました'}catch(e){el('output').select();document.execCommand('copy');el('status').textContent='コピーを試行しました'}}
+function download(name,text,type){const a=document.createElement('a'),url=URL.createObjectURL(new Blob([text],{type}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)}
+function saveJSON(){download('H3_Image_Prompt_Assistant_Project.json',JSON.stringify({...data(),output:el('output').value},null,2),'application/json')}
+function saveTXT(){download('H3_Image_Edit_Prompt.txt',el('output').value,'text/plain;charset=utf-8')}
+async function loadJSON(e){
+ const f=e.target.files?.[0];if(!f)return;
+ try{
+  const obj=JSON.parse(await f.text());
+  if(obj.mode==='t2i'){throw Error('T2IプロジェクトはImage Edit専用ツールでは読み込めません')}
+  const requestedPurpose=String(obj.purpose||'');
+  const migratedPurpose=requestedPurpose==='pencil'?'pencil_color':requestedPurpose;
+  const chosenPurpose=editStyles.some(([value])=>value===migratedPurpose)&&!['photo','anime'].includes(migratedPurpose)?migratedPurpose:'preserve';
+  el('purpose').value=chosenPurpose;
+  ids.forEach(id=>{if(id!=='model'&&id!=='purpose'&&Object.hasOwn(obj,id))el(id).value=obj[id]});
+  if(obj.model)setModelChoice(obj.model);
+  el('status').textContent='読み込みました';
+  await refreshModels();
+ }catch(err){el('status').textContent='JSON読み込みに失敗しました：'+err.message}
+ e.target.value=''
+}
+function resetAll(){
+ ids.forEach(id=>{if(el(id).tagName==='TEXTAREA'||el(id).tagName==='INPUT')el(id).value=''});
+ el('purpose').value='preserve';el('frame').value='';
+ el('status').textContent='入力をクリアしました'
+}
+window.addEventListener('pageshow', event => {
+ if (event.persisted && savedModel()) {
+  setModelChoice(savedModel());
+  refreshModels();
+ }
+});
+refreshModels();
+</script></body></html>
